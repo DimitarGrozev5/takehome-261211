@@ -61,9 +61,15 @@ test('rejects invalid and oversized inputs before calling Anthropic', async () =
   expect(fetch).not.toHaveBeenCalled()
 })
 
+test.each(['$', '$25.00'])('accepts USD with %s as the only currency evidence', async (currencyEvidence) => {
+  const { client, fetch } = mockAnthropic()
+  fetch.mockResolvedValue(claudeMessage(JSON.stringify({ ...draft, sourceCurrency: 'USD', currencyEvidence })))
+
+  await expect(extractInvoice(pdf, { client })).resolves.toEqual({ ...invoice, sourceCurrency: 'USD', currencyEvidence })
+})
+
 test.each([
   { name: 'unknown currency', changes: { sourceCurrency: null, currencyEvidence: null }, code: 'UNKNOWN_CURRENCY' },
-  { name: 'unqualified dollar symbol', changes: { sourceCurrency: 'USD', currencyEvidence: '$' }, code: 'UNKNOWN_CURRENCY' },
   { name: 'unsupported currency', changes: { sourceCurrency: 'CAD', currencyEvidence: 'CAD' }, code: 'UNSUPPORTED_CURRENCY' },
   { name: 'unreadable document', changes: { documentStatus: 'unreadable' }, code: 'UNREADABLE_PDF' },
   { name: 'non-invoice document', changes: { documentStatus: 'not_invoice' }, code: 'NOT_AN_INVOICE' },

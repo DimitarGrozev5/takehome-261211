@@ -27,7 +27,7 @@ Use the path to your own PDF if you do not have the local sample invoice.
 
 The default model is `claude-sonnet-5-5`. Set `ANTHROPIC_MODEL` to use another Claude model that supports PDFs and structured output. The CLI accepts PDFs up to 10 MiB and sends the file to Anthropic. It prints validated JSON to stdout and errors to stderr with exit status 1.
 
-Amounts are decimal strings in the detected source currency. The CLI supports USD, EUR, and GBP, and reports an error when the currency is ambiguous or unsupported.
+Amounts are decimal strings in the detected source currency. A bare `$` means USD when the invoice gives no other currency indication. The CLI supports USD, EUR, and GBP, and reports an error when the currency is ambiguous or unsupported.
 
 `yarn convert` fetches the latest published reference rates for both target currencies in one Frankfurter request. It returns each line amount, summary amount, and the printed grand total in USD, EUR, and GBP. The source value keeps its printed precision. Converted values have at least two decimal places and keep extra places for amounts such as fractional unit prices. The `exchangeRates` field records the provider, rates, and their dates.
 
