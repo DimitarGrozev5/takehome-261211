@@ -2,8 +2,9 @@ import Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
 import { CURRENCIES, type Currency } from './currencies.ts'
+import { MAX_PDF_BYTES } from './invoice-limits.ts'
 
-export const MAX_PDF_BYTES = 10 * 1024 * 1024
+export { MAX_PDF_BYTES } from './invoice-limits.ts'
 const DEFAULT_MODEL = 'claude-sonnet-5-5'
 const supportedCurrency = z.enum(CURRENCIES)
 const currencyCode = z.string().regex(/^[A-Za-z]{3}$/)

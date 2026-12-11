@@ -10,20 +10,34 @@
     "extract": "node src/cli.ts",
     "convert": "node src/cli.ts --convert",
     "start:api": "node src/server.ts",
+    "dev:web": "vite --config web/vite.config.ts",
+    "build:web": "vite build --config web/vite.config.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc -p web/tsconfig.json --noEmit"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
+    "@base-ui/react": "^1.9.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "decimal.js": "^10.6.0",
     "express": "^5",
+    "lucide-react": "^1.90.0",
     "multer": "^2.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
     "zod": "^4"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "@types/express": "^5",
     "@types/multer": "^2.3.0",
     "@types/node": "^22",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
     "typescript": "~5.9.3",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"

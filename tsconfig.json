@@ -6,7 +6,8 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
-    "types": ["node"]
+    "types": ["node"],
+    "paths": { "@/*": ["./web/src/*"] }
   },
   "include": ["src/**/*.ts", "test/**/*.ts"]
 }

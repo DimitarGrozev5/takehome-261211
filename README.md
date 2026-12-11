@@ -1,6 +1,6 @@
 # Invoice Reader
 
-The TypeScript CLI reads one PDF invoice through Claude and prints its line items, monetary amounts, grand total, and source currency as JSON.
+Invoice Reader extracts monetary amounts from one PDF invoice through Claude and shows them in USD, EUR, and GBP. The React app uses the same conversion pipeline as the CLI.
 
 ## Run locally
 
@@ -9,6 +9,12 @@ Use Node.js 22.18 or later. Install the dependencies with `yarn install` and set
 ```dotenv
 ANTHROPIC_API_KEY=your-key-here
 ```
+
+Start Express with `yarn start:api` in one terminal and Vite with `yarn dev:web` in another. Open the URL printed by Vite and choose a PDF. Vite proxies upload requests to port 3000 by default. If Express uses a different port, set `INVOICE_API_URL` to its base URL before starting Vite.
+
+Run `yarn build:web` to build the frontend into `dist/web`.
+
+## CLI and checks
 
 ```sh
 yarn extract sample-invoices/sample-invoice-03.pdf
