@@ -9,15 +9,20 @@
   "scripts": {
     "extract": "node src/cli.ts",
     "convert": "node src/cli.ts --convert",
+    "start:api": "node src/server.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
     "decimal.js": "^10.6.0",
+    "express": "^5",
+    "multer": "^2.5.0",
     "zod": "^4"
   },
   "devDependencies": {
+    "@types/express": "^5",
+    "@types/multer": "^2.3.0",
     "@types/node": "^22",
     "typescript": "~5.9.3",
     "vite": "^8.4.2",

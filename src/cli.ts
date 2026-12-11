@@ -1,9 +1,8 @@
 import { existsSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { loadEnvFile } from 'node:process'
-import { convertInvoice } from './convert-invoice.ts'
-import { fetchRates } from './exchange-rates.ts'
 import { extractInvoice, MAX_PDF_BYTES } from './extract-invoice.ts'
+import { processInvoice } from './process-invoice.ts'
 
 async function main(args: string[]): Promise<void> {
   const convert = args[0] === '--convert'
@@ -27,8 +26,7 @@ async function main(args: string[]): Promise<void> {
   })
 
   if (existsSync('.env')) loadEnvFile()
-  const invoice = await extractInvoice(pdf)
-  const result = convert ? convertInvoice(invoice, await fetchRates(invoice.sourceCurrency)) : invoice
+  const result = await (convert ? processInvoice(pdf) : extractInvoice(pdf))
   console.log(JSON.stringify(result, null, 2))
 }
 

@@ -40,6 +40,7 @@ type ExtractionErrorCode =
   | 'INCOMPLETE_INVOICE'
   | 'INVALID_RESPONSE'
   | 'CONFIGURATION_ERROR'
+  | 'RATE_LIMITED'
   | 'ANTHROPIC_ERROR'
 
 export class InvoiceExtractionError extends Error {
@@ -93,7 +94,7 @@ function providerError(error: unknown): InvoiceExtractionError {
       case 413:
         return new InvoiceExtractionError('PDF_TOO_LARGE', 'Claude rejected the PDF because it is too large.')
       case 429:
-        return new InvoiceExtractionError('ANTHROPIC_ERROR', 'Claude rate-limited the request. Try again in a moment.')
+        return new InvoiceExtractionError('RATE_LIMITED', 'Claude rate-limited the request. Try again in a moment.')
     }
   }
   return new InvoiceExtractionError('ANTHROPIC_ERROR', 'Claude could not process the invoice. Try again.')

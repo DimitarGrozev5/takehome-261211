@@ -92,7 +92,7 @@ test.each(['max_tokens', 'model_context_window_exceeded', 'refusal'])('rejects a
 test.each([
   { status: 400, message: 'Could not process PDF', code: 'UNREADABLE_PDF' },
   { status: 401, message: 'Invalid API key', code: 'CONFIGURATION_ERROR' },
-  { status: 429, message: 'Rate limit exceeded', code: 'ANTHROPIC_ERROR' },
+  { status: 429, message: 'Rate limit exceeded', code: 'RATE_LIMITED' },
   { status: 503, message: 'Service unavailable', code: 'ANTHROPIC_ERROR' },
 ])('maps Anthropic HTTP $status to $code', async ({ status, message, code }) => {
   const { client, fetch } = mockAnthropic()

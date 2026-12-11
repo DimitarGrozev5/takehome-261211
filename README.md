@@ -24,3 +24,13 @@ The default model is `claude-sonnet-5-5`. Set `ANTHROPIC_MODEL` to use another C
 Amounts are decimal strings in the detected source currency. The CLI supports USD, EUR, and GBP, and reports an error when the currency is ambiguous or unsupported.
 
 `yarn convert` fetches the latest published reference rates for both target currencies in one Frankfurter request. It returns each line amount, summary amount, and the printed grand total in USD, EUR, and GBP. The source value keeps its printed precision. Converted values have at least two decimal places and keep extra places for amounts such as fractional unit prices. The `exchangeRates` field records the provider, rates, and their dates.
+
+## Upload API
+
+Start the local Express server with `yarn start:api`. It listens at `http://127.0.0.1:3000` by default. Set `PORT` to choose another port.
+
+```sh
+curl -F "file=@sample-invoices/sample-invoice-03.pdf" http://127.0.0.1:3000/api/invoices/convert
+```
+
+The endpoint accepts one PDF of up to 10 MiB in the `file` field. A successful response contains the same converted invoice JSON as `yarn convert`. Errors use the HTTP status and an `error` object containing a `code` and a user-facing `message`.
