@@ -9,7 +9,7 @@
   "scripts": {
     "extract": "node src/cli.ts",
     "convert": "node src/cli.ts --convert",
-    "test": "node --test",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -19,6 +19,8 @@
   },
   "devDependencies": {
     "@types/node": "^22",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }
