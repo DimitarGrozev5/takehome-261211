@@ -1,12 +1,15 @@
 import { existsSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { loadEnvFile } from 'node:process'
+import { convertInvoice } from './convert-invoice.ts'
+import { fetchRates } from './exchange-rates.ts'
 import { extractInvoice, MAX_PDF_BYTES } from './extract-invoice.ts'
 
-const usage = 'Usage: yarn extract <invoice.pdf>'
-
 async function main(args: string[]): Promise<void> {
-  const paths = args[0] === '--' ? args.slice(1) : args
+  const convert = args[0] === '--convert'
+  const usage = `Usage: yarn ${convert ? 'convert' : 'extract'} <invoice.pdf>`
+  const paths = convert ? args.slice(1) : args
+  if (paths[0] === '--') paths.shift()
   if (paths.length === 1 && (paths[0] === '--help' || paths[0] === '-h')) {
     console.log(usage)
     return
@@ -25,10 +28,11 @@ async function main(args: string[]): Promise<void> {
 
   if (existsSync('.env')) loadEnvFile()
   const invoice = await extractInvoice(pdf)
-  console.log(JSON.stringify(invoice, null, 2))
+  const result = convert ? convertInvoice(invoice, await fetchRates(invoice.sourceCurrency)) : invoice
+  console.log(JSON.stringify(result, null, 2))
 }
 
 main(process.argv.slice(2)).catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : 'Invoice extraction failed.')
+  console.error(error instanceof Error ? error.message : 'Invoice processing failed.')
   process.exitCode = 1
 })

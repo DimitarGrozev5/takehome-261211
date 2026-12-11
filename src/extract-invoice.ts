@@ -1,10 +1,11 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
+import { CURRENCIES, type Currency } from './currencies.ts'
 
 export const MAX_PDF_BYTES = 10 * 1024 * 1024
 const DEFAULT_MODEL = 'claude-sonnet-5-5'
-const supportedCurrency = z.enum(['USD', 'EUR', 'GBP'])
+const supportedCurrency = z.enum(CURRENCIES)
 const currencyCode = z.string().regex(/^[A-Za-z]{3}$/)
 const nonBlank = z.string().trim().min(1)
 const decimal = z.string().regex(/^-?[0-9]+([.][0-9]+)?$/)
@@ -24,7 +25,7 @@ const invoiceDraft = z.strictObject({
 
 export type Invoice = Omit<z.infer<typeof invoiceDraft>,
   'documentStatus' | 'sourceCurrency' | 'currencyEvidence' | 'total'> & {
-    sourceCurrency: z.infer<typeof supportedCurrency>
+    sourceCurrency: Currency
     currencyEvidence: string
     total: string
   }
