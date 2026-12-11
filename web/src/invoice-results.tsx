@@ -43,20 +43,23 @@ function AmountGrid({ values, source, total = false, sourceLabel }: {
   sourceLabel?: string
 }) {
   return (
-    <dl className={cn('grid grid-cols-3', total ? 'gap-2.5 sm:gap-4' : 'gap-1.5')}>
+    <dl className={cn('grid grid-cols-3', total ? 'gap-2.5 sm:gap-4' : 'gap-1')}>
       {CURRENCIES.map((currency) => (
         <div
           key={currency}
           className={cn(
-            'flex min-w-0 flex-col rounded-lg border border-border px-2 py-2.5',
-            total && 'sm:px-4 sm:py-4',
-            currency === source && 'border-primary/25 bg-accent',
+            'flex min-w-0 flex-col rounded-lg px-2',
+            total ? 'border border-border py-2.5 sm:px-4 sm:py-4' : 'py-1.5',
+            currency === source && (total ? 'border-primary/25 bg-accent' : 'bg-accent/70'),
           )}
         >
           <dt><CurrencyLabel currency={currency} source={source} sourceLabel={sourceLabel} /></dt>
           <dd className={cn(
-            'wrap-anywhere font-medium tabular-nums',
-            total ? 'mt-auto pt-2 text-base tracking-tight sm:text-2xl lg:text-3xl' : 'mt-1 text-[13px]',
+            'mt-auto wrap-anywhere tabular-nums',
+            total
+              ? 'pt-2 text-base font-medium tracking-tight sm:text-2xl lg:text-3xl'
+              : 'pt-1 text-[13px] text-muted-foreground',
+            !total && currency === source && 'font-medium text-accent-foreground',
           )}>
             {formatAmount(values[currency], currency)}
           </dd>
@@ -87,8 +90,8 @@ function InvoiceDetails({ groups, source }: { groups: Group[]; source: Currency 
       <div className="hidden overflow-hidden rounded-xl border border-border bg-card shadow-sm md:block">
         <Table aria-labelledby="breakdown-heading" className="table-fixed">
           <TableHeader>
-            <TableRow className="border-border bg-muted hover:bg-muted">
-              <TableHead scope="col" className="w-[43%] px-5 py-3">Description</TableHead>
+            <TableRow className="border-border bg-card hover:bg-card">
+              <TableHead scope="col" className="w-[43%] px-5 py-3 text-[13px] font-semibold">Description</TableHead>
               {CURRENCIES.map((currency) => (
                 <TableHead
                   key={currency}
@@ -101,23 +104,30 @@ function InvoiceDetails({ groups, source }: { groups: Group[]; source: Currency 
             </TableRow>
           </TableHeader>
           {groups.map((group, groupIndex) => (
-            <TableBody key={groupIndex} className="border-t border-border">
-              <TableRow className="border-border hover:bg-transparent">
-                <TableHead scope="rowgroup" colSpan={4} className="wrap-break-word whitespace-normal px-5 py-3 font-semibold">
+            <TableBody key={groupIndex} className="border-t border-input/60">
+              <TableRow className="border-0 bg-muted hover:bg-muted">
+                <TableHead
+                  scope="rowgroup"
+                  colSpan={4}
+                  className="h-auto wrap-break-word whitespace-normal px-5 py-3 text-[15px] leading-5 font-semibold"
+                >
                   {group.description}
                 </TableHead>
               </TableRow>
               {group.amounts.map(({ label, values }, amountIndex) => (
-                <TableRow key={amountIndex} className="border-border">
-                  <TableHead scope="row" className="h-auto wrap-break-word whitespace-normal py-2 pl-8 pr-4 text-muted-foreground">
-                    {label}
+                <TableRow key={amountIndex} className="border-0 hover:bg-transparent">
+                  <TableHead
+                    scope="row"
+                    className="h-auto wrap-break-word whitespace-normal py-0 pl-7 pr-4 text-[13px] leading-5 font-normal text-muted-foreground"
+                  >
+                    <span className="block border-l border-border py-1.5 pl-3">{label}</span>
                   </TableHead>
                   {CURRENCIES.map((currency) => (
                     <TableCell
                       key={currency}
                       className={cn(
-                        'wrap-break-word whitespace-normal px-4 py-2 text-right tabular-nums',
-                        currency === source && 'bg-accent font-medium',
+                        'wrap-break-word whitespace-normal px-4 py-1.5 text-right text-[13px] leading-5 text-muted-foreground tabular-nums',
+                        currency === source && 'bg-accent/70 font-medium text-accent-foreground',
                       )}
                     >
                       {formatAmount(values[currency], currency)}
@@ -132,18 +142,78 @@ function InvoiceDetails({ groups, source }: { groups: Group[]; source: Currency 
 
       <div className="space-y-3 md:hidden">
         {groups.map((group, groupIndex) => (
-          <section key={groupIndex} className="rounded-xl border border-border bg-card p-3.5 shadow-sm">
-            <h3 className="wrap-break-word font-semibold">{group.description}</h3>
-            {group.amounts.map(({ label, values }, amountIndex) => (
-              <div key={amountIndex} className="mt-3">
-                <h4 className="mb-1.5 wrap-break-word text-sm text-muted-foreground">{label}</h4>
-                <AmountGrid values={values} source={source} />
-              </div>
-            ))}
+          <section key={groupIndex} className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+            <h3 className="wrap-break-word bg-muted px-4 py-3 text-[15px] leading-5 font-semibold">{group.description}</h3>
+            <div className="divide-y divide-border/70 px-4">
+              {group.amounts.map(({ label, values }, amountIndex) => (
+                <div key={amountIndex} className="py-2.5">
+                  <h4 className="mb-1 wrap-break-word pl-2 text-[13px] text-muted-foreground">{label}</h4>
+                  <AmountGrid values={values} source={source} />
+                </div>
+              ))}
+            </div>
           </section>
         ))}
       </div>
     </>
+  )
+}
+
+function ItemTotals({ items, source }: { items: ConvertedInvoice['itemTotals']; source: Currency }) {
+  const hasAdjustments = items.some(({ calculated, values }) => calculated && values !== null)
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+      <Table aria-labelledby="breakdown-heading" className="table-fixed">
+        <TableHeader>
+          <TableRow className="bg-muted hover:bg-muted">
+            <TableHead scope="col" className="w-[36%] px-3 py-3 font-semibold sm:w-[43%] sm:px-5">Item</TableHead>
+            {CURRENCIES.map((currency) => (
+              <TableHead
+                key={currency}
+                scope="col"
+                className={cn(
+                  'whitespace-normal px-1.5 py-3 text-right sm:px-4',
+                  currency === source && 'bg-accent',
+                )}
+              >
+                <CurrencyLabel currency={currency} source={source} sourceLabel="Invoice currency" />
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {items.map(({ description, values, calculated }, index) => (
+            <TableRow key={index}>
+              <TableHead scope="row" className="h-auto wrap-anywhere whitespace-normal px-3 py-3.5 leading-5 sm:px-5">
+                {description}
+                {!values && (
+                  <span className="block text-xs font-normal text-muted-foreground">Final amount unavailable</span>
+                )}
+              </TableHead>
+              {CURRENCIES.map((currency) => (
+                <TableCell
+                  key={currency}
+                  aria-describedby={currency === source && calculated && values ? 'item-adjustments-note' : undefined}
+                  className={cn(
+                    'wrap-anywhere whitespace-normal px-1.5 py-3.5 text-right text-[13px] tabular-nums sm:px-4 sm:text-sm',
+                    currency === source && 'bg-accent/70 font-medium',
+                  )}
+                >
+                  {values ? formatAmount(values[currency], currency) : '—'}
+                  {currency === source && calculated && values && <sup aria-hidden="true">*</sup>}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      {hasAdjustments && (
+        <p id="item-adjustments-note" className="border-t border-border px-3 py-2 text-xs text-muted-foreground sm:px-5">
+          * Calculated after adjustments
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -152,7 +222,7 @@ export function InvoiceResults({ invoice, filename, uploadControl }: {
   filename: string
   uploadControl: ReactNode
 }) {
-  const { sourceCurrency, exchangeRates, lineItems, summaryAmounts, total, totalOrigin } = invoice
+  const { sourceCurrency, exchangeRates, lineItems, itemTotals, summaryAmounts, total, totalOrigin } = invoice
   const groups = summaryAmounts.length ? [...lineItems, { description: 'Invoice summary', amounts: summaryAmounts }] : lineItems
 
   return (
@@ -186,8 +256,22 @@ export function InvoiceResults({ invoice, filename, uploadControl }: {
 
       {groups.length > 0 && (
         <section aria-labelledby="breakdown-heading" className="mt-7">
-          <h2 id="breakdown-heading" className="mb-3 text-lg font-semibold">Invoice breakdown</h2>
-          <InvoiceDetails groups={groups} source={sourceCurrency} />
+          <h2 id="breakdown-heading" className="mb-3 text-lg font-semibold">Invoice items</h2>
+          {itemTotals.length ? (
+            <>
+              <ItemTotals items={itemTotals} source={sourceCurrency} />
+              <details className="mt-4">
+                <summary className="w-fit cursor-pointer rounded-sm text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-4">
+                  All printed amounts
+                </summary>
+                <div className="mt-3">
+                  <InvoiceDetails groups={groups} source={sourceCurrency} />
+                </div>
+              </details>
+            </>
+          ) : (
+            <InvoiceDetails groups={groups} source={sourceCurrency} />
+          )}
         </section>
       )}
     </>

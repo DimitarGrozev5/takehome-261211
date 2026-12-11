@@ -12,6 +12,8 @@ ANTHROPIC_API_KEY=your-key-here
 
 Start Express with `yarn start:api` in one terminal and Vite with `yarn dev:web` in another. Open the URL printed by Vite and choose a PDF. Vite proxies upload requests to port 3000 by default. If Express uses a different port, set `INVOICE_API_URL` to its base URL before starting Vite.
 
+The invoice view shows one final amount per item. When a separate discount or charge is clearly linked to an item, the app applies it in the source currency before conversion. Open **All printed amounts** to see the original breakdown.
+
 Run `yarn build:web` to build the frontend into `dist/web`.
 
 ## CLI and checks

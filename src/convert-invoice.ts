@@ -39,6 +39,11 @@ export function convertInvoice(invoice: Invoice, exchangeRates: ExchangeRates) {
   return {
     ...invoice,
     lineItems: invoice.lineItems.map((item) => ({ ...item, amounts: item.amounts.map(convertField) })),
+    itemTotals: (invoice.itemTotals ?? []).map(({ description, amount, calculated }) => ({
+      description,
+      values: amount === null ? null : convertAmount(amount),
+      calculated,
+    })),
     summaryAmounts: invoice.summaryAmounts.map(convertField),
     total: convertAmount(invoice.total),
     exchangeRates,

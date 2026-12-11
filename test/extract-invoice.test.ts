@@ -11,6 +11,7 @@ const invoice: Invoice = {
     description: 'Support',
     amounts: [{ label: 'Unit price', amount: '25.00' }, { label: 'Line total', amount: '50.00' }],
   }],
+  itemTotals: [{ description: 'Support', amount: '50.00', calculated: false }],
   summaryAmounts: [{ label: 'Tax', amount: '10.00' }],
   total: '60.00',
   totalOrigin: 'printed',
@@ -21,6 +22,7 @@ const draft = {
   currencyEvidence: invoice.currencyEvidence,
   lineItems: [{
     description: 'Support',
+    itemRole: 'item',
     amounts: [
       { label: 'Unit price', amount: '25.00', isLineTotal: false },
       { label: 'Line total', amount: '50.00', isLineTotal: true },
@@ -93,6 +95,7 @@ test('calculates the missing grand total from the five line totals on invoice 01
     { description: 'Test Item', unitPrice: '33', total: '363.00' },
   ].map(({ description, unitPrice, total }) => ({
     description,
+    itemRole: 'item',
     amounts: [
       { label: 'Unit Price', amount: unitPrice, isLineTotal: false },
       { label: 'Total', amount: total, isLineTotal: true },
@@ -112,6 +115,38 @@ test('calculates the missing grand total from the five line totals on invoice 01
     sourceCurrency: 'USD',
     total: '642.00',
     totalOrigin: 'calculated',
+    itemTotals: lineItems.map(({ description, amounts }) => ({
+      description,
+      amount: amounts[1].amount,
+      calculated: false,
+    })),
+  })
+})
+
+test('applies each related discount once and preserves every printed row', async () => {
+  const { client, fetch } = mockAnthropic()
+  const lineItems = [
+    { description: 'Cached Egress GB', itemRole: 'item', amount: '0.02' },
+    { description: 'Usage detail', itemRole: 'detail', amount: '0.02' },
+    { description: 'Discount', itemRole: 'adjustment', amount: '-0.02' },
+    { description: 'Pro Plan', itemRole: 'item', amount: '25.00' },
+  ].map(({ description, itemRole, amount }) => ({
+    description, itemRole, amounts: [{ label: 'Amount', amount, isLineTotal: true }],
+  }))
+  fetch.mockResolvedValue(claudeMessage(JSON.stringify({
+    ...draft, lineItems, total: '25.00',
+  })))
+
+  await expect(extractInvoice(pdf, { client })).resolves.toMatchObject({
+    total: '25.00',
+    itemTotals: [
+      { description: 'Cached Egress GB', amount: '0.00', calculated: true },
+      { description: 'Pro Plan', amount: '25.00', calculated: false },
+    ],
+    lineItems: lineItems.map(({ description, amounts }) => ({
+      description,
+      amounts: amounts.map(({ label, amount }) => ({ label, amount })),
+    })),
   })
 })
 
@@ -121,6 +156,7 @@ test.each([0, 2])('rejects a missing grand total with %i marked totals on one li
     ...draft,
     lineItems: [{
       description: 'Support',
+      itemRole: 'item',
       amounts: draft.lineItems[0].amounts.map((amount, index) => ({ ...amount, isLineTotal: index < totalCount })),
     }],
     summaryAmounts: [],
@@ -138,7 +174,7 @@ test.each([
   { name: 'non-invoice document', changes: { documentStatus: 'not_invoice' }, code: 'NOT_AN_INVOICE' },
   { name: 'missing grand total with tax outside the line totals', changes: { total: null }, code: 'INCOMPLETE_INVOICE' },
   { name: 'missing line items', changes: { lineItems: [] }, code: 'INCOMPLETE_INVOICE' },
-  { name: 'missing line amounts', changes: { lineItems: [{ description: 'Support', amounts: [] }] }, code: 'INCOMPLETE_INVOICE' },
+  { name: 'missing line amounts', changes: { lineItems: [{ description: 'Support', itemRole: 'item', amounts: [] }] }, code: 'INCOMPLETE_INVOICE' },
   { name: 'invalid amount format', changes: { total: '€60.00' }, code: 'INVALID_RESPONSE' },
 ])('rejects a response with $name', async ({ changes, code }) => {
   const { client, fetch } = mockAnthropic()

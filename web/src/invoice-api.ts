@@ -14,6 +14,11 @@ const invoiceResponse = z.object({
     description: z.string().min(1),
     amounts: z.array(amount).min(1),
   })).min(1),
+  itemTotals: z.array(z.object({
+    description: z.string().min(1),
+    values: values.nullable(),
+    calculated: z.boolean(),
+  })).default([]),
   summaryAmounts: z.array(amount),
   total: values,
   totalOrigin: z.enum(['printed', 'calculated']).default('printed'),
