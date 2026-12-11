@@ -16,6 +16,7 @@ const invoiceResponse = z.object({
   })).min(1),
   summaryAmounts: z.array(amount),
   total: values,
+  totalOrigin: z.enum(['printed', 'calculated']).default('printed'),
   exchangeRates: z.object({
     provider: z.literal('Frankfurter'),
     base: currency,

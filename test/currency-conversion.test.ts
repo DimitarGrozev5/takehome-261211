@@ -33,6 +33,7 @@ test.each(cases)('converts a $base invoice with one request for both target rate
     lineItems: [{ description: 'Support', amounts: [{ label: 'Line total', amount: '100.00' }] }],
     summaryAmounts: [{ label: 'Subtotal', amount: '100.00' }],
     total: '100.00',
+    totalOrigin: 'printed',
   }
   const original = structuredClone(invoice)
   const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json(quotes.map((quote) => ({ base, ...quote }))))
@@ -59,6 +60,7 @@ test('preserves fractional unit prices and converts the printed total directly',
     lineItems: [{ description: 'Usage', amounts: [{ label: 'Rate', amount: '0.00002919' }] }],
     summaryAmounts: [{ label: 'Discount', amount: '-1.00' }],
     total: '12',
+    totalOrigin: 'printed',
   }
   const result = convertInvoice(invoice, {
     provider: 'Frankfurter',

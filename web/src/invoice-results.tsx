@@ -20,34 +20,43 @@ function formatAmount(value: string, currency: Currency) {
   return `${negative ? '−' : ''}${currencySymbol[currency]}${integerFormat.format(BigInt(whole))}.${fraction.padEnd(2, '0')}`
 }
 
-function CurrencyLabel({ currency, source }: { currency: Currency; source: Currency }) {
-  const fromInvoice = currency === source
+function CurrencyLabel({ currency, source, sourceLabel = 'From invoice' }: {
+  currency: Currency
+  source: Currency
+  sourceLabel?: string
+}) {
+  const isSourceCurrency = currency === source
   return (
     <>
       <span className="block text-xs font-semibold tracking-wide">{currency}</span>
-      <span className={cn('block text-xs font-normal', fromInvoice ? 'text-primary' : 'text-muted-foreground')}>
-        {fromInvoice ? 'From invoice' : 'Converted'}
+      <span className={cn('block text-xs font-normal', isSourceCurrency ? 'text-primary' : 'text-muted-foreground')}>
+        {isSourceCurrency ? sourceLabel : 'Converted'}
       </span>
     </>
   )
 }
 
-function AmountGrid({ values, source, total = false }: { values: Values; source: Currency; total?: boolean }) {
+function AmountGrid({ values, source, total = false, sourceLabel }: {
+  values: Values
+  source: Currency
+  total?: boolean
+  sourceLabel?: string
+}) {
   return (
     <dl className={cn('grid grid-cols-3', total ? 'gap-2.5 sm:gap-4' : 'gap-1.5')}>
       {CURRENCIES.map((currency) => (
         <div
           key={currency}
           className={cn(
-            'min-w-0 rounded-lg border border-border px-2 py-2.5',
+            'flex min-w-0 flex-col rounded-lg border border-border px-2 py-2.5',
             total && 'sm:px-4 sm:py-4',
             currency === source && 'border-primary/25 bg-accent',
           )}
         >
-          <dt><CurrencyLabel currency={currency} source={source} /></dt>
+          <dt><CurrencyLabel currency={currency} source={source} sourceLabel={sourceLabel} /></dt>
           <dd className={cn(
             'wrap-anywhere font-medium tabular-nums',
-            total ? 'mt-2 text-base tracking-tight sm:text-2xl lg:text-3xl' : 'mt-1 text-[13px]',
+            total ? 'mt-auto pt-2 text-base tracking-tight sm:text-2xl lg:text-3xl' : 'mt-1 text-[13px]',
           )}>
             {formatAmount(values[currency], currency)}
           </dd>
@@ -143,7 +152,7 @@ export function InvoiceResults({ invoice, filename, uploadControl }: {
   filename: string
   uploadControl: ReactNode
 }) {
-  const { sourceCurrency, exchangeRates, lineItems, summaryAmounts, total } = invoice
+  const { sourceCurrency, exchangeRates, lineItems, summaryAmounts, total, totalOrigin } = invoice
   const groups = summaryAmounts.length ? [...lineItems, { description: 'Invoice summary', amounts: summaryAmounts }] : lineItems
 
   return (
@@ -166,7 +175,12 @@ export function InvoiceResults({ invoice, filename, uploadControl }: {
             Detected currency <strong className="ml-1 font-semibold text-primary">{sourceCurrency}</strong>
           </p>
         </div>
-        <AmountGrid values={total} source={sourceCurrency} total />
+        <AmountGrid
+          values={total}
+          source={sourceCurrency}
+          total
+          sourceLabel={totalOrigin === 'calculated' ? 'Calculated from line items' : 'From invoice'}
+        />
         <RateNote rates={exchangeRates} />
       </section>
 

@@ -24,6 +24,7 @@ const invoice: Invoice = {
   lineItems: [{ description: 'Support', amounts: [{ label: 'Line total', amount: '100.00' }] }],
   summaryAmounts: [{ label: 'Tax', amount: '10.00' }],
   total: '110.00',
+  totalOrigin: 'printed',
 }
 const rates: ExchangeRates = {
   provider: 'Frankfurter',
@@ -76,6 +77,7 @@ test('accepts a multipart PDF and returns all amounts converted by the shared pi
     summaryAmounts: [{ label: 'Tax', values: { EUR: '10.00', USD: '12.00', GBP: '8.00' } }],
     exchangeRates: rates,
     total: { EUR: '110.00', USD: '132.00', GBP: '88.00' },
+    totalOrigin: 'printed',
   })
   expect(extract).toHaveBeenCalledExactlyOnceWith(Buffer.from(pdfContents))
   expect(fetchExchangeRates).toHaveBeenCalledExactlyOnceWith('EUR')

@@ -13,8 +13,23 @@ const invoice: Invoice = {
   }],
   summaryAmounts: [{ label: 'Tax', amount: '10.00' }],
   total: '60.00',
+  totalOrigin: 'printed',
 }
-const draft = { ...invoice, sourceCurrency: 'eur', documentStatus: 'invoice' }
+const draft = {
+  documentStatus: 'invoice',
+  sourceCurrency: 'eur',
+  currencyEvidence: invoice.currencyEvidence,
+  lineItems: [{
+    description: 'Support',
+    amounts: [
+      { label: 'Unit price', amount: '25.00', isLineTotal: false },
+      { label: 'Line total', amount: '50.00', isLineTotal: true },
+    ],
+  }],
+  summaryAmounts: invoice.summaryAmounts,
+  total: invoice.total,
+  lineTotalsCoverInvoice: false,
+}
 
 function mockAnthropic() {
   const fetch = vi.fn<typeof globalThis.fetch>()
@@ -68,12 +83,60 @@ test.each(['$', '$25.00'])('accepts USD with %s as the only currency evidence', 
   await expect(extractInvoice(pdf, { client })).resolves.toEqual({ ...invoice, sourceCurrency: 'USD', currencyEvidence })
 })
 
+test('calculates the missing grand total from the five line totals on invoice 01', async () => {
+  const { client, fetch } = mockAnthropic()
+  const lineItems = [
+    { description: 'Item 1', unitPrice: '4', total: '12.00' },
+    { description: 'Item 2', unitPrice: '23', total: '46.00' },
+    { description: 'Some other thing', unitPrice: '1', total: '1.00' },
+    { description: 'Test', unitPrice: '22', total: '220.00' },
+    { description: 'Test Item', unitPrice: '33', total: '363.00' },
+  ].map(({ description, unitPrice, total }) => ({
+    description,
+    amounts: [
+      { label: 'Unit Price', amount: unitPrice, isLineTotal: false },
+      { label: 'Total', amount: total, isLineTotal: true },
+    ],
+  }))
+  fetch.mockResolvedValue(claudeMessage(JSON.stringify({
+    ...draft,
+    sourceCurrency: 'USD',
+    currencyEvidence: '$',
+    lineItems,
+    summaryAmounts: [{ label: 'Subtotal', amount: '0.00' }, { label: 'Total Tax', amount: '0.00' }],
+    total: null,
+    lineTotalsCoverInvoice: true,
+  })))
+
+  await expect(extractInvoice(pdf, { client })).resolves.toMatchObject({
+    sourceCurrency: 'USD',
+    total: '642.00',
+    totalOrigin: 'calculated',
+  })
+})
+
+test.each([0, 2])('rejects a missing grand total with %i marked totals on one line', async (totalCount) => {
+  const { client, fetch } = mockAnthropic()
+  fetch.mockResolvedValue(claudeMessage(JSON.stringify({
+    ...draft,
+    lineItems: [{
+      description: 'Support',
+      amounts: draft.lineItems[0].amounts.map((amount, index) => ({ ...amount, isLineTotal: index < totalCount })),
+    }],
+    summaryAmounts: [],
+    total: null,
+    lineTotalsCoverInvoice: true,
+  })))
+
+  await expect(extractInvoice(pdf, { client })).rejects.toMatchObject({ code: 'INCOMPLETE_INVOICE' })
+})
+
 test.each([
   { name: 'unknown currency', changes: { sourceCurrency: null, currencyEvidence: null }, code: 'UNKNOWN_CURRENCY' },
   { name: 'unsupported currency', changes: { sourceCurrency: 'CAD', currencyEvidence: 'CAD' }, code: 'UNSUPPORTED_CURRENCY' },
   { name: 'unreadable document', changes: { documentStatus: 'unreadable' }, code: 'UNREADABLE_PDF' },
   { name: 'non-invoice document', changes: { documentStatus: 'not_invoice' }, code: 'NOT_AN_INVOICE' },
-  { name: 'missing total', changes: { total: null }, code: 'INCOMPLETE_INVOICE' },
+  { name: 'missing grand total with tax outside the line totals', changes: { total: null }, code: 'INCOMPLETE_INVOICE' },
   { name: 'missing line items', changes: { lineItems: [] }, code: 'INCOMPLETE_INVOICE' },
   { name: 'missing line amounts', changes: { lineItems: [{ description: 'Support', amounts: [] }] }, code: 'INCOMPLETE_INVOICE' },
   { name: 'invalid amount format', changes: { total: '€60.00' }, code: 'INVALID_RESPONSE' },

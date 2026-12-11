@@ -9,6 +9,7 @@ const converted = convertInvoice({
   lineItems: [{ description: 'Support', amounts: [{ label: 'Price', amount: '25.00' }] }],
   summaryAmounts: [],
   total: '25.00',
+  totalOrigin: 'calculated',
 }, {
   provider: 'Frankfurter',
   base: 'EUR',
